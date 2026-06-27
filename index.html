@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Candy Cloud ☁️🍬</title>
+  
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+  <div id="app">
+
+    <header>
+      <div class="nav">
+        <h1 @click="resetStore" style="cursor: pointer;">
+          ☁️ Candy Cloud
+        </h1>
+        <div class="nav-buttons">
+          <button @click="page='shop'">🍬 Shop</button>
+          <button @click="page='cart'">🛒 Bag {{cart.length}}</button>
+          <button @click="page='wishlist'">💗 Saved {{wishlist.length}}</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+
+      <section v-if="page==='shop'">
+        <div class="hero">
+          <h2>✨ Candy Cloud Stationery ✨</h2>
+          <p>Cute pens, journals, stickers and dreamy desk accessories ☁️</p>
+        </div>
+
+        <div class="search-area">
+          <input v-model="search" placeholder="🔍 Search cute items...">
+          <select v-model="category">
+            <option>All</option>
+            <option>Pens</option>
+            <option>Books</option>
+            <option>Dolls</option>
+            <option>Stationery</option>
+          </select>
+        </div>
+
+        <div class="products">
+          <div class="card" v-for="item in filteredProducts" :key="item.id">
+            <img :src="item.image" :alt="item.name">
+            <h3>{{item.name}}</h3>
+            <span>{{item.category}}</span>
+            <h4>₹{{item.price}}</h4>
+            <div class="card-buttons">
+              <button @click="addCart(item)">🛒 Add</button>
+              <button @click="addWishlist(item)">💗</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="page==='cart'">
+        <h2>🛒 Your Candy Cloud Bag</h2>
+
+        <div v-if="cart.length===0" class="empty">
+          ☁️ Your bag is empty
+        </div>
+
+        <div v-else>
+          <div class="cart-card" v-for="(item, index) in cart" :key="index">
+            <img :src="item.image" :alt="item.name">
+            <div>
+              <h3>{{item.name}}</h3>
+              <p>₹{{item.price}}</p>
+            </div>
+            <button @click="removeCart(index)">❌</button>
+          </div>
+
+          <div class="checkout-box">
+            <h2>🍬 Sweet Total</h2>
+            <h3>Total Amount: ₹{{total}}</h3>
+            
+            <button class="order" @click="page='checkout'">
+              Proceed to Checkout ➔
+            </button>
+          </div>
+        </div>
+
+        <p class="delivery">
+          🎁 Cute Candy Cloud packaging included<br>
+          🚚 Delivery in 3-5 days
+        </p>
+      </section>
+
+      <section v-if="page === 'checkout'" class="checkout-container">
+        <h2>🔒 Secure Checkout</h2>
+        <p class="amount-due">Amount Due: <strong>₹{{ total }}</strong></p>
+
+        <div class="payment-tabs">
+          <button type="button" :class="{ active: paymentMethod === 'UPI' }" @click="paymentMethod = 'UPI'">📱 UPI</button>
+          <button type="button" :class="{ active: paymentMethod === 'CARD' }" @click="paymentMethod = 'CARD'">💳 Card</button>
+          <button type="button" :class="{ active: paymentMethod === 'COD' }" @click="paymentMethod = 'COD'">💵 COD</button>
+        </div>
+
+        <div class="gateway-panel">
+          <p v-if="paymentMethod === 'UPI'" class="info-alert">📱 Secure redirection to your preferred mobile payment app (GPay/PhonePe/Paytm).</p>
+          <p v-if="paymentMethod === 'CARD'" class="info-alert">💳 Encrypted transaction processing via our standard card gateway partner.</p>
+          <p v-if="paymentMethod === 'COD'" class="info-alert">📌 Pay via Cash or UPI app directly to the delivery runner at your door.</p>
+        </div>
+
+        <button class="pay-btn" @click="processPayment" :disabled="paymentStatus === 'processing'">
+          <span v-if="paymentStatus === 'processing'">⏳ Processing Payment Request...</span>
+          <span v-else>Confirm & Pay (₹{{ total }})</span>
+        </button>
+        
+        <button class="back-link" @click="page = 'cart'" :disabled="paymentStatus === 'processing'" style="display: block; margin: 15px auto 0; background: none; border: none; text-decoration: underline; cursor: pointer;">
+          Return to Bag
+        </button>
+      </section>
+
+      <section v-if="page === 'receipt' && placementReceipt" class="receipt-card" style="text-align: center; padding: 30px; background: #fff; border-radius: 12px; max-width: 450px; margin: 20px auto; border: 2px dashed #ffb6c1;">
+        <div class="success-icon" style="font-size: 40px; margin-bottom: 10px;">🎉</div>
+        <h2>Order Confirmed!</h2>
+        <p>Thank you for shopping! Here is your cute receipt ledger summary:</p>
+        
+        <hr style="border: 1px dashed #eee; margin: 15px 0;">
+        
+        <div class="receipt-details" style="text-align: left; background: #fff8f9; padding: 15px; border-radius: 8px; line-height: 1.6;">
+          <p><strong>Order Reference:</strong> {{ placementReceipt.orderId }}</p>
+          <p><strong>Timestamp:</strong> {{ placementReceipt.date }}</p>
+          <p><strong>Payment Mode:</strong> {{ placementReceipt.paymentType }}</p>
+          <p style="font-size: 1.1em; color: #e91e63; margin-top: 10px;"><strong>Grand Total:</strong> ₹{{ placementReceipt.paidAmount }}</p>
+        </div>
+
+        <button @click="resetStore" class="home-btn" style="margin-top: 20px; background: #ffb6c1; color: #fff; padding: 10px 20px; border: none; border-radius: 20px; font-weight: bold; cursor: pointer; transition: 0.2s;">
+          Continue Shopping ☁️
+        </button>
+      </section>
+
+      <section v-if="page==='wishlist'">
+        <h2>💗 Candy Cloud Favorites ({{wishlist.length}})</h2>
+
+        <div v-if="wishlist.length===0" class="empty">
+          ☁️ Your favorites list is empty
+        </div>
+
+        <div class="products" v-else>
+          <div class="card" v-for="item in wishlist" :key="item.id">
+            <img :src="item.image" :alt="item.name">
+            <h3>{{item.name}}</h3>
+            <span>{{item.category}}</span>
+            <h4>₹{{item.price}}</h4>
+            <div class="card-buttons">
+              <button @click="addCart(item); removeWishlist(item.id)">🛒 Move to Bag</button>
+              <button @click="removeWishlist(item.id)" style="background:none; border:none; color:#ff5252; cursor:pointer; text-decoration:underline; font-size:13px;">Remove</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
+
